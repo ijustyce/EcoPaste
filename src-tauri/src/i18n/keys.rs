@@ -1,4 +1,6 @@
 #[derive(Debug, Clone, Copy)]
+// Linux 暂无原生右键菜单实现，Key 仅被平台菜单构建代码构造。
+#[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
 pub enum ClipboardMenuKey {
     Paste,
     PasteAsPlainText,

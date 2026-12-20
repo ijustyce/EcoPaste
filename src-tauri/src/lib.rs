@@ -235,6 +235,12 @@ pub fn run() {
                 log::error!("setup clipboard NSPanel failed: {err:?}");
             }
 
+            // Linux：剪贴板窗口配置为 focusable: false，需打开才能收到键盘事件
+            #[cfg(target_os = "linux")]
+            if let Err(err) = window::linux::setup_clipboard_window(&handle) {
+                log::error!("setup linux clipboard window failed: {err:?}");
+            }
+
             menu::clipboard_item::init(&handle);
 
             #[cfg(target_os = "windows")]
@@ -270,6 +276,12 @@ pub fn run() {
                 if window::intercept_close_request(window) {
                     api.prevent_close();
                 }
+            }
+
+            // Linux 无 resign key / 鼠标钩子，失焦自动隐藏由窗口焦点事件承担
+            #[cfg(target_os = "linux")]
+            if let WindowEvent::Focused(focused) = event {
+                window::linux::handle_clipboard_window_focus(window, *focused);
             }
         })
         .build(tauri::generate_context!())

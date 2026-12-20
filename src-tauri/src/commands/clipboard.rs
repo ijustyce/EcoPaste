@@ -1025,8 +1025,10 @@ async fn resolve_file_icon_path(
     let exists = path_obj.exists();
     let platform = if cfg!(target_os = "macos") {
         Platform::Macos
-    } else {
+    } else if cfg!(target_os = "windows") {
         Platform::Windows
+    } else {
+        Platform::Linux
     };
 
     let is_directory = file_types

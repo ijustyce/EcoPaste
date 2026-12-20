@@ -83,6 +83,11 @@ pub async fn start_drag_clipboard_item(
             .map_err(|err| AppError::Clipboard(format!("drag result channel closed: {err}")))??;
     }
 
+    #[cfg(target_os = "linux")]
+    {
+        dispatch_drag(&window, payload, preview)?;
+    }
+
     Ok(())
 }
 
@@ -245,5 +250,9 @@ fn current_platform() -> Platform {
     #[cfg(target_os = "windows")]
     {
         Platform::Windows
+    }
+    #[cfg(target_os = "linux")]
+    {
+        Platform::Linux
     }
 }

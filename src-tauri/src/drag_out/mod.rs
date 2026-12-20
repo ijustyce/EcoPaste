@@ -57,6 +57,15 @@ pub fn start_drag_files(
     {
         windows::start_drag_files(window, paths, preview_png)
     }
+
+    #[cfg(target_os = "linux")]
+    {
+        let _ = (window, paths, preview_png);
+
+        Err(AppError::Clipboard(
+            "drag-out is not supported on Linux".to_string(),
+        ))
+    }
 }
 
 /// 启动一次文本 drag-out。
@@ -87,5 +96,14 @@ pub fn start_drag_text(
     #[cfg(target_os = "windows")]
     {
         windows::start_drag_text(window, &plain, html.as_deref(), rtf.as_deref(), preview_png)
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        let _ = (window, plain, html, rtf, preview_png);
+
+        Err(AppError::Clipboard(
+            "drag-out is not supported on Linux".to_string(),
+        ))
     }
 }

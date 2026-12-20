@@ -156,6 +156,9 @@ impl ClipboardReader {
 const PNG_FORMAT: &str = "public.png";
 #[cfg(target_os = "windows")]
 const PNG_FORMAT: &str = "PNG";
+// X11 / Wayland 下 PNG 均以 MIME 类型标识。
+#[cfg(target_os = "linux")]
+const PNG_FORMAT: &str = "image/png";
 
 /// 从 PNG 字节解析宽高（不解码像素）。
 ///

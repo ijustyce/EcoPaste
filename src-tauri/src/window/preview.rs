@@ -372,6 +372,16 @@ fn raise_preview_window(app: &AppHandle, window: &WebviewWindow) -> Result<()> {
 
         Ok(())
     }
+
+    #[cfg(target_os = "linux")]
+    {
+        let _ = app;
+        window
+            .set_always_on_top(true)
+            .map_err(|e| anyhow::anyhow!(e))?;
+
+        Ok(())
+    }
 }
 
 fn prepare_preview_window_for_show(
@@ -380,6 +390,9 @@ fn prepare_preview_window_for_show(
     work_area: &PhysicalRect<i32, u32>,
 ) -> Result<()> {
     apply_preview_window_bounds(window, work_area)?;
+    // Linux 例外：tao 对未 realize 的窗口处理 ignore_cursor_events=true 会 panic
+    // （window.window().unwrap()），必须延后到 show 之后设置，见 show_preview_window。
+    #[cfg(not(target_os = "linux"))]
     window
         .set_ignore_cursor_events(true)
         .map_err(|e| anyhow::anyhow!(e))?;
@@ -405,6 +418,16 @@ fn show_preview_window(
         raise_windows_preview_window(window, true)?;
     }
 
+    #[cfg(target_os = "linux")]
+    {
+        let _ = work_area;
+        window.show().map_err(|e| anyhow::anyhow!(e))?;
+        // show 后窗口已 realize，此时设置 ignore_cursor_events 才安全（见 prepare_preview_window_for_show）。
+        window
+            .set_ignore_cursor_events(true)
+            .map_err(|e| anyhow::anyhow!(e))?;
+    }
+
     lifecycle::on_shown(app, CLIPBOARD_PREVIEW_WINDOW_LABEL);
 
     Ok(())
@@ -421,6 +444,9 @@ fn hide_preview_window(app: &AppHandle, window: &WebviewWindow) -> Result<()> {
     }
 
     #[cfg(target_os = "windows")]
+    window.hide().map_err(|e| anyhow::anyhow!(e))?;
+
+    #[cfg(target_os = "linux")]
     window.hide().map_err(|e| anyhow::anyhow!(e))?;
 
     lifecycle::on_hidden(app, CLIPBOARD_PREVIEW_WINDOW_LABEL, "preview-hide");
@@ -581,7 +607,7 @@ fn preview_window_size(work_area: &PhysicalRect<i32, u32>) -> PhysicalSize<u32> 
         )
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     {
         PhysicalSize::new(work_area.size.width, work_area.size.height)
     }

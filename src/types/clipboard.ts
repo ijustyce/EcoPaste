@@ -13,7 +13,7 @@ export type ClipboardSubKind =
   | "color"
   | "path";
 
-export type ClipboardPlatform = "macos" | "windows";
+export type ClipboardPlatform = "macos" | "windows" | "linux";
 
 /**
  * 右键菜单可用动作。与 Rust `ClipboardAction` 对应（`serde(rename_all = "camelCase")`）。

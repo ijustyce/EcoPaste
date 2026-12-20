@@ -3,6 +3,8 @@ pub(super) mod position;
 pub mod preview;
 mod state;
 
+#[cfg(target_os = "linux")]
+pub mod linux;
 #[cfg(target_os = "macos")]
 pub mod macos;
 #[cfg(target_os = "windows")]
@@ -55,6 +57,7 @@ pub fn is_clipboard_window_pinned() -> bool {
 }
 
 /// 判断剪贴板窗口当前是否允许因失焦或外部点击自动隐藏。
+/// 由平台失焦路径消费：macOS resign key / Windows 鼠标钩子 / Linux 窗口焦点事件。
 pub fn should_auto_hide_clipboard_window() -> bool {
     !CLIPBOARD_WINDOW_PINNED.load(Ordering::Relaxed)
         && !CLIPBOARD_WINDOW_AUTO_HIDE_SUSPENDED.load(Ordering::Relaxed)
@@ -75,6 +78,14 @@ pub fn set_clipboard_window_editing(app_handle: &AppHandle, editing: bool) -> Re
     return windows::set_clipboard_window_editing(app_handle, editing);
 
     #[cfg(target_os = "macos")]
+    {
+        let _ = app_handle;
+        let _ = editing;
+
+        Ok(())
+    }
+
+    #[cfg(target_os = "linux")]
     {
         let _ = app_handle;
         let _ = editing;
@@ -142,6 +153,13 @@ pub fn show_window(app_handle: &AppHandle, label: &str) -> Result<()> {
     let result = macos::show_window(app_handle, label);
     #[cfg(target_os = "windows")]
     let result = windows::show_window(app_handle, label);
+    #[cfg(target_os = "linux")]
+    let result = get_window(app_handle, label).and_then(|window| {
+        window.show().map_err(|e| anyhow::anyhow!(e))?;
+        window.set_focus().map_err(|e| anyhow::anyhow!(e))?;
+
+        Ok(())
+    });
     if result.is_ok() && !delays_clipboard_visibility_event(label) {
         if label == CLIPBOARD_WINDOW_LABEL {
             preview::resume_after_clipboard_show();
@@ -171,6 +189,12 @@ pub fn hide_window(app_handle: &AppHandle, label: &str) -> Result<()> {
     let result = macos::hide_window(app_handle, label);
     #[cfg(target_os = "windows")]
     let result = windows::hide_window(app_handle, label);
+    #[cfg(target_os = "linux")]
+    let result = get_window(app_handle, label).and_then(|window| {
+        window.hide().map_err(|e| anyhow::anyhow!(e))?;
+
+        Ok(())
+    });
     if result.is_ok() {
         emit_visibility(app_handle, label, false);
         lifecycle::on_hidden(app_handle, label, "hide");
@@ -196,6 +220,15 @@ pub fn show_taskbar_icon(app_handle: &AppHandle, visible: bool) -> Result<()> {
     return macos::show_taskbar_icon(app_handle, visible);
     #[cfg(target_os = "windows")]
     return windows::show_taskbar_icon(app_handle, visible);
+    #[cfg(target_os = "linux")]
+    {
+        let window = get_window(app_handle, CLIPBOARD_WINDOW_LABEL)?;
+        window
+            .set_skip_taskbar(!visible)
+            .map_err(|e| anyhow::anyhow!(e))?;
+
+        Ok(())
+    }
 }
 
 pub fn position_window(app_handle: &AppHandle, label: &str, pos: WindowPosition) -> Result<()> {

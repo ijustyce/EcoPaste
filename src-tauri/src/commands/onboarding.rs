@@ -626,6 +626,11 @@ fn legacy_data_candidates_from_defaults(
     candidates
 }
 
+/// Linux 为新支持平台，无历史数据需要迁移，candidates 保持为空。
+#[cfg_attr(
+    not(any(target_os = "macos", target_os = "windows")),
+    allow(unused_mut)
+)]
 fn default_legacy_data_candidates() -> Vec<PathBuf> {
     let mut candidates = Vec::new();
 

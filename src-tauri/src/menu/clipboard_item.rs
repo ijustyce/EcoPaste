@@ -44,6 +44,8 @@ pub enum ClipboardMenuAction {
 
 impl ClipboardMenuAction {
     /// 返回当前语言下的菜单文案；切换类动作按当前状态翻转。
+    // Linux 暂无原生右键菜单实现，文案/加速键仅被平台菜单构建代码使用。
+    #[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
     pub(super) fn label(
         self,
         lang: Language,
@@ -92,6 +94,7 @@ impl ClipboardMenuAction {
     }
 
     /// 加速键文案（muda 与前端菜单共用 `"CmdOrCtrl+X"` 平台无关写法）。
+    #[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
     pub(super) fn accelerator(self) -> Option<&'static str> {
         match self {
             Self::Paste => Some("Enter"),
@@ -111,6 +114,7 @@ impl ClipboardMenuAction {
 }
 
 /// 视觉分组：组间插入分隔线，组内顺序与组顺序即菜单展示顺序。两端共用。
+#[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
 pub(super) const ACTION_GROUPS: &[&[ClipboardMenuAction]] = &[
     &[
         ClipboardMenuAction::Paste,
@@ -155,6 +159,7 @@ pub struct PopupClipboardItemMenuInput {
 }
 
 /// 构建右键菜单所需的完整上下文，包含命令参数与实时读取的分组列表。
+#[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
 #[derive(Debug, Clone)]
 pub(super) struct ClipboardItemMenuRequest {
     pub item_id: String,
@@ -520,6 +525,14 @@ pub async fn popup_clipboard_item_menu(
     #[cfg(target_os = "windows")]
     {
         super::context_window::show_for_clipboard_item(&app, &request)
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        let _ = (app, request);
+        log::warn!("clipboard item context menu is not implemented on Linux");
+
+        Ok(())
     }
 }
 
